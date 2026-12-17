@@ -1,0 +1,106 @@
+#!/usr/bin/env zsh
+# conductor: turn an idea into a ready-to-work project, then open all your AI agents on it.
+#
+#   conductor            same as `conductor new`
+#   conductor new        idea -> names -> folder -> GitHub -> agents
+#   conductor open [dir] reopen an existing project in the agent tmux layout
+#   conductor doctor     check and install the tools conductor uses
+#   conductor help
+
+setopt extended_glob pipe_fail no_nomatch
+
+typeset -g CONDUCTOR_BIN=${0:A}
+typeset -g CONDUCTOR_ROOT=${CONDUCTOR_BIN:h:h}
+
+# ---- config (override with environment variables) ----
+typeset -g PROJECTS_DIR=${CONDUCTOR_PROJECTS_DIR:-$HOME/Developer/project}
+typeset -g NAME_TIMEOUT=${CONDUCTOR_NAME_TIMEOUT:-90}
+typeset -g CONFIG_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/conductor
+typeset -ga AGENT_CLIS=(claude codex copilot agy)
+
+for f in ui deps naming scaffold github session; do
+  source "$CONDUCTOR_ROOT/lib/$f.zsh" || { print -u2 "conductor: missing lib/$f.zsh"; exit 1; }
+done
+
+usage() {
+  cat <<EOF
+conductor: idea -> name -> project folder -> GitHub -> AI agents in tmux
+
+Usage:
+  conductor [new]          start from a new idea
+  conductor open [name]    open an existing project in $PROJECTS_DIR
+  conductor doctor         check (and offer to install) required tools
+  conductor help           show this help
+
+Environment:
+  CONDUCTOR_PROJECTS_DIR   where projects are created (default: ~/Developer/project)
+  CONDUCTOR_NAME_TIMEOUT   seconds to wait for each AI when brainstorming names (default: 90)
+EOF
+}
+
+cmd_new() {
+  deps_check || return 1
+  ui_banner "conductor" "idea  ->  name  ->  project  ->  agents"
+
+  local idea
+  idea=$(ui_write "Describe your idea: what it does, who it is for, anything you already know.") || ui_die "Cancelled."
+  idea=${idea##[[:space:]]#}
+  [[ -n $idea ]] || ui_die "No idea entered."
+
+  naming_flow "$idea" || return 1
+  local name=$NAMING_CHOICE
+
+  local desc
+  desc=$(ui_input "One-line description for README and GitHub" "$(first_sentence "$idea")") || ui_die "Cancelled."
+
+  local dir=$PROJECTS_DIR/$name
+  scaffold_project "$name" "$desc" "$idea" "$dir" "$NAMING_TMP/all.tsv" || return 1
+  github_flow "$name" "$desc" "$dir"
+
+  local kickoff=no
+  if (( ${AVAILABLE_AGENTS[(Ie)claude]} )) && \
+     ui_confirm "Start Claude in plan mode with a kickoff prompt (read the idea, propose a stack and first plan)?"; then
+    kickoff=yes
+  fi
+  [[ -n $NAMING_TMP && -d $NAMING_TMP ]] && rm -rf -- "$NAMING_TMP"
+  session_open "$name" "$dir" "$kickoff"
+}
+
+cmd_open() {
+  deps_check --quiet || return 1
+  local name=$1 dir
+  if [[ -z $name ]]; then
+    local -a names=( $PROJECTS_DIR/*(N/om:t) )
+    (( $#names )) || ui_die "No projects in $PROJECTS_DIR."
+    name=$(print -rl -- $names | fzf --reverse --height=80% --border \
+      --prompt="project> " --header="Pick a project to open (newest first)" \
+      --preview="ls -la ${(q)PROJECTS_DIR}/{}; echo; head -20 ${(q)PROJECTS_DIR}/{}/README.md 2>/dev/null") || return 1
+  fi
+  dir=$PROJECTS_DIR/$name
+  [[ -d $dir ]] || ui_die "No such project: $dir"
+
+  if [[ ! -e $dir/AGENTS.md ]] && ui_confirm "$name has no AGENTS.md. Add the shared agent instruction files?"; then
+    local desc
+    desc=$(ui_input "One-line description of $name" "") || desc=""
+    scaffold_agent_files "$name" "$desc" "" "$dir"
+  fi
+  if git -C "$dir" rev-parse --git-dir &>/dev/null && ! git -C "$dir" remote get-url origin &>/dev/null; then
+    github_flow "$name" "" "$dir"
+  fi
+  session_open "$name" "$dir" no
+}
+
+cmd_doctor() {
+  deps_check --verbose
+}
+
+case ${1:-new} in
+  new)            cmd_new ;;
+  open)           cmd_open "${2:-}" ;;
+  doctor)         cmd_doctor ;;
+  help|-h|--help) usage ;;
+  # internal subcommands (run under a gum spinner)
+  _brainstorm)    shift; naming_run_agents "$@" ;;
+  _check-repos)   shift; naming_check_repos "$@" ;;
+  *)              usage; exit 1 ;;
+esac

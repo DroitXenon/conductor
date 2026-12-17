@@ -1,0 +1,23 @@
+# OS / editors
+.DS_Store
+.idea/
+*.swp
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and builds
+node_modules/
+dist/
+build/
+.next/
+target/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Logs
+*.log

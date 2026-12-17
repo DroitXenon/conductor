@@ -1,0 +1,43 @@
+# {{NAME}}
+
+{{DESCRIPTION}}
+
+This file is the single source of instructions for every AI agent on this project.
+`CLAUDE.md`, `GEMINI.md`, and `.github/copilot-instructions.md` are symlinks to it, and
+Codex reads `AGENTS.md` directly. Edit this file only.
+
+## Idea
+
+{{IDEA}}
+
+More detail and the original name candidates: `docs/idea.md`.
+
+## Stack
+
+Not decided yet. Decide it in the first planning session, then record it here:
+language, framework, package manager, how to run, how to test.
+
+## Commands
+
+- Run: TBD
+- Test: TBD
+- Lint/format: TBD
+
+## Team roles
+
+| Agent | Role |
+|---|---|
+| Claude Code | Main builder: plans, multi-file features, refactors, debugging |
+| Codex | Reviewer: reviews diffs from other agents, handles parallel side tasks |
+| Antigravity (Gemini) | Research and large-context reading, UI checks in its browser |
+| Copilot | Autocomplete in the editor, PR reviews, small GitHub issues |
+
+## Rules for agents
+
+- Keep plans and decisions in `docs/` (for example `docs/plan.md`, `docs/decisions.md`), not only in chat.
+- Work on a feature branch, never directly on `main`.
+- Only one agent edits a branch at a time. For parallel work, use a separate `git worktree`.
+- Keep commits small, with clear messages.
+- Run the tests before saying a task is done.
+- Do not use emoji in code, docs, or commit messages.
+- Never commit secrets. Put them in `.env` (ignored) and document the keys in `.env.example`.
