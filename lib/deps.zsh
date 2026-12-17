@@ -11,7 +11,7 @@ typeset -gA AGENT_LABELS=(
 # deps_check [--quiet|--verbose]
 deps_check() {
   local mode=${1:-normal}
-  local -a required=(git gh tmux fzf) installable=(gum glow) missing=() want=()
+  local -a required=(git gh tmux fzf) installable=(gum) missing=() want=()
   local t
 
   for t in $required; do has $t || missing+=$t; done
@@ -33,7 +33,7 @@ deps_check() {
     want+=$t
   done
   if (( $#want )) && has brew; then
-    local why="gum gives conductor its menus, prompts and spinners; glow renders Markdown guides nicely."
+    local why="gum gives conductor its menus, prompts and spinners."
     ui_info "Optional tools not installed: ${(j:, :)want}. $why"
     if ui_confirm "Install with: brew install ${(j: :)want}?"; then
       brew install $want
@@ -49,7 +49,7 @@ deps_check() {
 
   if [[ $mode == --verbose ]]; then
     ui_section "Tools"
-    for t in $required gum glow lazygit; do
+    for t in $required gum lazygit; do
       if has $t; then print -P "  %F{green}[ok]%f      $t" >&2
       else print -P "  %F{red}[missing]%f $t" >&2; fi
     done
@@ -62,7 +62,7 @@ deps_check() {
     if gh auth status &>/dev/null; then
       print -P "  %F{green}[ok]%f      logged in as $(gh api user -q .login 2>/dev/null)" >&2
     else
-      print -P "  %F{yellow}[no]%f      not logged in (conductor will walk you through 'gh auth login')" >&2
+      print -P "  %F{yellow}[no]%f      not logged in (run 'gh auth login')" >&2
     fi
     print -P "\n  projects dir: $PROJECTS_DIR" >&2
   fi

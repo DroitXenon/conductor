@@ -10,10 +10,10 @@ idea  ->  names from every AI  ->  ~/Developer/project/<name>  ->  GitHub  ->  t
 
 ```sh
 ./install.sh          # symlinks bin/conductor onto your PATH
-conductor doctor      # checks tools, offers to brew install gum and glow
+conductor doctor      # checks tools, offers to brew install gum
 ```
 
-Requires: `git`, `gh`, `tmux`, `fzf`. Optional: `gum` (menus and spinners), `glow` (Markdown), `lazygit`.
+Requires: `git`, `gh`, `tmux`, `fzf`. Optional: `gum` (menus and spinners), `lazygit`.
 Agents used when installed: `claude` (Claude Pro), `codex` (ChatGPT Plus), `copilot` (GitHub Copilot), `agy` (Antigravity / Gemini).
 
 ## Usage
@@ -29,7 +29,7 @@ Agents used when installed: `claude` (Claude Pro), `codex` (ChatGPT Plus), `copi
 1. **Idea**: you describe it in a multi-line editor.
 2. **Names**: asks every installed agent for 8 names at the same time, merges the results, and marks names already used by a folder or one of your GitHub repos. Pick one in fzf, type your own, or regenerate with feedback.
 3. **Scaffold**: creates `~/Developer/project/<name>` with git, `README.md`, `.gitignore`, `docs/idea.md` (your idea and every name candidate), and `AGENTS.md`. `CLAUDE.md`, `GEMINI.md`, and `.github/copilot-instructions.md` are symlinks to `AGENTS.md`, so every agent follows the same rules.
-4. **GitHub (teach mode)**: explains git, remotes, and `gh`. Then it shows each command with a reason and asks before running it: git identity, `gh auth login`, `gh repo create --source . --push`, and `git remote -v`. You can skip this step.
+4. **GitHub**: choose private, public, or skip. It runs `gh repo create --source . --remote origin --push`. If the repo already exists, it adds it as `origin` instead.
 5. **Agents**: opens a tmux session named after the project:
    - `agents` window: `claude | codex` on top, `copilot | agy` below
    - `git` window: lazygit
@@ -54,7 +54,7 @@ lib/ui.zsh        gum wrappers with plain-prompt fallbacks
 lib/deps.zsh      tool and agent detection, optional installs
 lib/naming.zsh    parallel name brainstorm and picker
 lib/scaffold.zsh  project files and first commit
-lib/github.zsh    guided GitHub linking
+lib/github.zsh    GitHub repo creation
 lib/session.zsh   tmux layout
-templates/        AGENTS.md, README, .gitignore, GitHub guide
+templates/        AGENTS.md, README, .gitignore
 ```

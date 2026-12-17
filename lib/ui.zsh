@@ -88,29 +88,6 @@ ui_spin() {
   fi
 }
 
-# ui_markdown <file>
-ui_markdown() {
-  if has glow; then
-    glow -s auto -w 90 "$1" >&2
-  else
-    cat "$1" >&2
-  fi
-}
-
-# ui_step <why> <command...>
-# Teach mode: explain a command, show it, ask before running it.
-# Returns the command's status, or 2 when skipped.
-ui_step() {
-  local why=$1; shift
-  print >&2
-  print -P "%F{244}why:%f  $why" >&2
-  print -P "%F{244}cmd:%f  %B\$ ${(j: :)${(q-)@}}%b" >&2
-  local ans
-  ans=$(ui_choose "Run this command?" "Run" "Skip") || return 2
-  [[ $ans == Run ]] || { ui_info "Skipped."; return 2 }
-  "$@"
-}
-
 first_sentence() {
   local s=${1//$'\n'/ }
   s=${s%%[.!?]*}
